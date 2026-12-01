@@ -168,8 +168,6 @@ const roles = {
         description: "Kotlin and Compose projects with distinct product, storage, and device constraints."},
     ai: {label: "AI & data", ids: ["predictive-maintenance"], more: ["wildfire-detection"],
         description: "Model evaluation, uncertainty, and the cost of making a decision."},
-    sde: {label: "Core SDE", ids: ["kompiler", "async-document-pipeline", "gearbox"], more: ["trading-bot", "wizardi"],
-        description: "Language tooling, asynchronous systems, and reusable app architecture."},
 };
 
 function roleFromLocation() {
