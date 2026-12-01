@@ -96,23 +96,7 @@
     .grid, .moreGrid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.rolePicker { display: flex; justify-content: center; flex-wrap: wrap; gap: .45rem; }
-.rolePicker button {
-    border: 1px solid var(--line);
-    color: var(--muted);
-    background: var(--card);
-    border-radius: 999px;
-    padding: .55rem .88rem;
-    min-height: 2.65rem;
-    font: inherit;
-    font-size: .8rem;
-    font-weight: 650;
-    cursor: pointer;
-}
-.rolePicker button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.rolePicker button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .roleDescription, .experience { color: var(--muted); font-size: .83rem; line-height: 1.55; margin: .7rem 0 1.25rem; }
-.roleDescription { text-align: center; }
 .experience { margin-top: 1.4rem; }
 .experience a { text-decoration: underline; text-underline-offset: .2em; }
 

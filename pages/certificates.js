@@ -5,6 +5,7 @@ import SpecializationTile from "../components/SpecializationTile";
 import Seo from "../components/Seo";
 import {fadeIn} from "../constants/animations";
 import SectionHeading from "../components/SectionHeading";
+import SegmentedSelector from "../components/SegmentedSelector";
 
 export default function Certificates() {
     const [certificates, setCertificates] = useState([]);
@@ -67,22 +68,13 @@ export default function Certificates() {
                         <p>Loading...</p>
                     ) : (
                         <>
-                            <div className="inline-flex p-1 mb-8 rounded-lg bg-gray-100 dark:bg-gray-800">
-                                {tabs.map((tab) => (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={`font-heading px-4 py-2 rounded-md text-sm font-medium transition-colors duration-300 ${
-                                            activeTab === tab.id
-                                                ? "bg-white dark:bg-gray-900 text-primary shadow-sm"
-                                                : "text-gray-600 dark:text-gray-400 hover:text-secondary dark:hover:text-secondary"
-                                        }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
+                            <SegmentedSelector
+                                options={tabs}
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                label="Certificate type"
+                                className="mb-8"
+                            />
 
                             <AnimatePresence mode="wait">
                                 {activeTab === "courses" ? (

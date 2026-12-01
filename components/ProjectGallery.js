@@ -2,6 +2,7 @@ import {motion, useReducedMotion} from "framer-motion";
 import Image from "next/image";
 import {useEffect, useState} from "react";
 import SectionHeading from "./SectionHeading";
+import SegmentedSelector from "./SegmentedSelector";
 import ArrowLinkIcon from "./ArrowLinkIcon";
 import {cardHoverShadow, cardHoverTransition} from "../constants/animations";
 import {useMouseMove} from "../hooks/useMouseMove";
@@ -102,6 +103,8 @@ const roles = {
         description: "Model evaluation, uncertainty, and the cost of making a decision."},
 };
 
+const roleOptions = Object.entries(roles).map(([id, {label}]) => ({id, label}));
+
 function roleFromLocation() {
     const role = new URLSearchParams(window.location.search).get("focus");
     return Object.prototype.hasOwnProperty.call(roles, role) ? role : "all";
@@ -178,11 +181,13 @@ export default function ProjectGallery({projects}) {
                     subtitle="Systems, experiments, and apps. See what they do and how they work."
                 />
 
-                <div className={styles.rolePicker} role="group" aria-label="Browse by role">
-                    {Object.entries(roles).map(([id, role]) => (
-                        <button key={id} type="button" aria-pressed={id === focus} aria-controls="project-results" onClick={() => selectRole(id)}>{role.label}</button>
-                    ))}
-                </div>
+                <SegmentedSelector
+                    options={roleOptions}
+                    value={focus}
+                    onChange={selectRole}
+                    label="Browse by role"
+                    controls="project-results"
+                />
                 <p className={styles.roleDescription} aria-live="polite">
                     {active.description || "Browse all projects, or pick a role to see the most relevant work first."}
                 </p>
