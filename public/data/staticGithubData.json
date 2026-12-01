@@ -1844,7 +1844,10 @@
     "rank": {
       "percentile": 56.6,
       "grade": "B+"
-    }
+    },
+    "totalPublicMergedPullRequests": 216,
+    "totalPublicIssuesOpened": 19,
+    "totalStableReleases": 22
   },
   "lastFetched": "2026-12-01T19:41:03.501Z"
 }

@@ -90,6 +90,40 @@
       "github": "https://github.com/Jaguar000212/LOTM-API",
       "evidence": "https://github.com/Jaguar000212/LOTM-API",
       "featured": false
+    },
+    {
+      "id": "trading-bot",
+      "title": "Trading Bot",
+      "category": "Python CLI · Testnet",
+      "summary": "A Typer CLI for Binance Futures Testnet, with input validation, structured logging, and API error handling. Testnet only.",
+      "github": "https://github.com/Jaguar000212/Trading-Bot",
+      "featured": false
+    },
+    {
+      "id": "wizardi",
+      "title": "Wizardi",
+      "category": "Discord bot · Flask API",
+      "summary": "A Python Discord bot and companion Flask API. The hosted bot is offline; the source can be self-hosted.",
+      "github": "https://github.com/Jaguar000212/Wizardi",
+      "evidence": "https://github.com/Jaguar000212/Wizardi-API",
+      "evidenceLabel": "Companion API",
+      "featured": false
+    },
+    {
+      "id": "noted",
+      "title": "Noted.",
+      "category": "Android · Side project",
+      "summary": "A Kotlin Android app for notes, tasks, and events, with local data modeled in Room.",
+      "github": "https://github.com/Jaguar000212/Noted.",
+      "featured": false
+    },
+    {
+      "id": "wildfire-detection",
+      "title": "Wildfire Detection",
+      "category": "Applied ML · Notebook",
+      "summary": "An exploratory XGBoost notebook that classifies MODIS hotspots using confidence-derived labels. It does not forecast fires or claim independent field validation.",
+      "github": "https://github.com/Jaguar000212/Wildfire-Detection",
+      "featured": false
     }
   ]
 }
