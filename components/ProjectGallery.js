@@ -1,5 +1,7 @@
 import Image from "next/image";
 import {useEffect, useState} from "react";
+import SectionHeading from "./SectionHeading";
+import ArrowLinkIcon from "./ArrowLinkIcon";
 import styles from "../styles/ProjectGallery.module.css";
 
 const steps = [
@@ -104,11 +106,11 @@ function GearBox() {
 }
 
 const layout = [
-    {id: "async-document-pipeline", Visual: Pipeline, tone: "blue", note: "Worker tests cover both missing documents and forced failures."},
-    {id: "kompiler", Visual: Compiler, tone: "violet", note: "Tested with factorial and source-linked runtime errors."},
-    {id: "predictive-maintenance", Visual: CostChart, tone: "amber", note: "Adding model complexity barely changed modeled cost in this study."},
-    {id: "track-at", Visual: Attendance, tone: "mint", note: "Local attendance data supports schema migrations and import/export."},
-    {id: "gearbox", Visual: GearBox, tone: "pink", note: "A shared tool registry and reusable Compose UI keep the suite consistent."},
+    {id: "async-document-pipeline", Visual: Pipeline, note: "Worker tests cover both missing documents and forced failures."},
+    {id: "kompiler", Visual: Compiler, note: "Tested with factorial and source-linked runtime errors."},
+    {id: "predictive-maintenance", Visual: CostChart, note: "Adding model complexity barely changed modeled cost in this study."},
+    {id: "track-at", Visual: Attendance, note: "Local attendance data supports schema migrations and import/export."},
+    {id: "gearbox", Visual: GearBox, note: "A shared tool registry and reusable Compose UI keep the suite consistent."},
 ];
 
 const evidenceFields = [
@@ -119,20 +121,20 @@ const evidenceFields = [
 function ProjectLinks({project, showEvidence = false, showSource = true, showDemo = true}) {
     return (
         <>
-            {showSource && <a href={project.github} aria-label={`Source: ${project.title}`}>Source <span aria-hidden="true">↗</span></a>}
-            {showEvidence && project.evidence !== project.github && <a href={project.evidence}>Technical evidence <span aria-hidden="true">↗</span></a>}
-            {showDemo && project.demo && <a href={project.demo}>Releases <span aria-hidden="true">↗</span></a>}
+            {showSource && <a href={project.github} aria-label={`Source: ${project.title}`}>Source <ArrowLinkIcon/></a>}
+            {showEvidence && project.evidence && project.evidence !== project.github && <a href={project.evidence}>{project.evidenceLabel || "Technical evidence"} <ArrowLinkIcon/></a>}
+            {showDemo && project.demo && <a href={project.demo}>Releases <ArrowLinkIcon/></a>}
         </>
     );
 }
 
 function Feature({project, exhibit, lead = false}) {
-    const {Visual, tone, note} = exhibit;
+    const {Visual, note} = exhibit;
     return (
-        <article className={`${styles.card} ${lead ? styles.lead : ""}`} data-tone={tone} aria-labelledby={`${project.id}-title`}>
+        <article className={`card bg-white dark:bg-gray-900 rounded-xl shadow-sm ${styles.card} ${lead ? styles.lead : ""}`} aria-labelledby={`${project.id}-title`}>
             <div className={styles.cardBody}>
                 <p className={styles.category}>{project.category}</p>
-                <h2 id={`${project.id}-title`} className="font-heading">{project.title}</h2>
+                <h3 id={`${project.id}-title`} className="font-heading">{project.title}</h3>
                 <p className={styles.summary}>{project.summary}</p>
                 <p className={styles.proof}>{note}</p>
             </div>
@@ -159,20 +161,46 @@ function Feature({project, exhibit, lead = false}) {
 }
 
 const roles = {
-    all: {label: "All work", ids: layout.map(({id}) => id), more: ["restaurant-manager", "lotm-api"]},
-    backend: {label: "Backend", ids: ["async-document-pipeline", "kompiler"], more: ["lotm-api"],
+    all: {label: "All work", ids: layout.map(({id}) => id), more: ["restaurant-manager", "trading-bot", "wizardi", "noted", "wildfire-detection", "lotm-api"]},
+    backend: {label: "Backend", ids: ["async-document-pipeline", "kompiler"], more: ["trading-bot", "wizardi", "lotm-api"],
         description: "Background jobs, durable state, and independently testable processing."},
-    android: {label: "Android", ids: ["track-at", "gearbox", "kompiler"], more: ["restaurant-manager"],
+    android: {label: "Android", ids: ["track-at", "gearbox", "kompiler"], more: ["restaurant-manager", "noted"],
         description: "Kotlin and Compose projects with distinct product, storage, and device constraints."},
-    ai: {label: "AI & data", ids: ["predictive-maintenance"], more: [],
+    ai: {label: "AI & data", ids: ["predictive-maintenance"], more: ["wildfire-detection"],
         description: "Model evaluation, uncertainty, and the cost of making a decision."},
-    sde: {label: "Core SDE", ids: ["kompiler", "async-document-pipeline", "gearbox"], more: [],
+    sde: {label: "Core SDE", ids: ["kompiler", "async-document-pipeline", "gearbox"], more: ["trading-bot", "wizardi"],
         description: "Language tooling, asynchronous systems, and reusable app architecture."},
 };
 
 function roleFromLocation() {
     const role = new URLSearchParams(window.location.search).get("focus");
     return Object.prototype.hasOwnProperty.call(roles, role) ? role : "all";
+}
+
+function FeaturedCarousel({exhibits, byId}) {
+    const [active, setActive] = useState(0);
+    const exhibit = exhibits[active];
+    if (!exhibit) return null;
+
+    return (
+        <section aria-labelledby="featured-projects-heading" aria-roledescription="carousel">
+            <div className={styles.sectionBar}>
+                <h2 id="featured-projects-heading" className="font-heading">Featured projects</h2>
+                {exhibits.length > 1 && (
+                    <div className={styles.carouselControls}>
+                        <button type="button" aria-label="Previous project" aria-controls="featured-project" onClick={() => setActive((active + exhibits.length - 1) % exhibits.length)}>←</button>
+                        <span aria-live="polite" aria-atomic="true">
+                            {active + 1} / {exhibits.length}<span className={styles.srOnly}>: {byId.get(exhibit.id).title}</span>
+                        </span>
+                        <button type="button" aria-label="Next project" aria-controls="featured-project" onClick={() => setActive((active + 1) % exhibits.length)}>→</button>
+                    </div>
+                )}
+            </div>
+            <div id="featured-project">
+                <Feature key={exhibit.id} project={byId.get(exhibit.id)} exhibit={exhibit} lead/>
+            </div>
+        </section>
+    );
 }
 
 export default function ProjectGallery({projects}) {
@@ -199,13 +227,13 @@ export default function ProjectGallery({projects}) {
     const exhibits = active.ids.map(id => layout.find(exhibit => exhibit.id === id)).filter(exhibit => exhibit && byId.has(exhibit.id));
     const more = active.more.map(id => byId.get(id)).filter(Boolean);
     return (
-        <section className={styles.gallery} aria-labelledby="selected-work">
+        <section className={`section-padding ${styles.gallery}`} aria-label="Selected Work">
             <div className="container-custom">
-                <header className={styles.header}>
-                    <p>PROJECT GALLERY</p>
-                    <h1 id="selected-work" className="font-heading">Selected Work<span>.</span></h1>
-                    <p>Systems, experiments, and apps. Start with what they do, then see how they work.</p>
-                </header>
+                <SectionHeading
+                    as="h1"
+                    title="Selected Work"
+                    subtitle="Systems, experiments, and apps. See what they do and how they work."
+                />
 
                 <div className={styles.rolePicker} role="group" aria-label="Browse by role">
                     {Object.entries(roles).map(([id, role]) => (
@@ -217,24 +245,32 @@ export default function ProjectGallery({projects}) {
                 </p>
 
                 <div id="project-results">
-                    <div className={styles.grid}>
-                        {exhibits.map((exhibit, index) => (
-                            <Feature key={exhibit.id} project={byId.get(exhibit.id)} exhibit={exhibit} lead={index === 0}/>
-                        ))}
-                    </div>
+                    <FeaturedCarousel key={focus} exhibits={exhibits.slice(0, 3)} byId={byId}/>
+                    {exhibits.length > 3 && (
+                        <section className={styles.more} aria-labelledby="android-projects-heading">
+                            <h2 id="android-projects-heading" className="font-heading">Android projects</h2>
+                            <div className={styles.grid}>
+                                {exhibits.slice(3).map(exhibit => (
+                                    <Feature key={exhibit.id} project={byId.get(exhibit.id)} exhibit={exhibit}/>
+                                ))}
+                            </div>
+                        </section>
+                    )}
                     {focus === "ai" && <p className={styles.experience}>See my <a href="/journey">experience</a> for applied document extraction work.</p>}
 
                     {more.length > 0 && (
                         <section className={styles.more} aria-labelledby="more-work-heading">
                             <h2 id="more-work-heading" className="font-heading">More work</h2>
-                            <ul>
+                            <div className={styles.moreGrid}>
                                 {more.map(project => (
-                                    <li key={project.id}>
-                                        <div><h3 className="font-heading">{project.title}</h3><p>{project.summary}</p></div>
+                                    <article key={project.id} className={`card bg-white dark:bg-gray-900 rounded-xl shadow-sm ${styles.moreCard}`}>
+                                        <p className={styles.category}>{project.category}</p>
+                                        <h3 className="font-heading">{project.title}</h3>
+                                        <p className={styles.summary}>{project.summary}</p>
                                         <div className={styles.detailsLinks}><ProjectLinks project={project} showEvidence/></div>
-                                    </li>
+                                    </article>
                                 ))}
-                            </ul>
+                            </div>
                         </section>
                     )}
                 </div>
