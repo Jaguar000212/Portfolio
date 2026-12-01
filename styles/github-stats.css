@@ -47,3 +47,31 @@
 .gh-terminal-body {
     padding: 1.5rem;
 }
+
+.gh-stat-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 2rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.gh-stat-row {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .7rem;
+    min-width: 0;
+    padding: .52rem 0;
+}
+
+.gh-stat-icon { color: var(--color-primary); }
+.gh-stat-icon svg { display: block; width: 1.1rem; height: 1.1rem; }
+.gh-stat-name { color: rgb(255 255 255 / .72); font-size: .86rem; line-height: 1.4; }
+.gh-stat-name small { display: block; color: rgb(255 255 255 / .62); font-size: .66rem; }
+.gh-stat-value { color: #fff; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 640px) {
+    .gh-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

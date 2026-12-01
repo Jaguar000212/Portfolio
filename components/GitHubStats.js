@@ -1,4 +1,4 @@
-import { animate, motion } from "framer-motion";
+import { animate, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { cardHoverTransition } from "../constants/animations";
 
@@ -86,6 +86,7 @@ function formatShortDate(dateStr) {
 // recalling an exact bezier path.
 const ICON_PROPS = {
     viewBox: "0 0 24 24",
+    "aria-hidden": true,
     fill: "none",
     stroke: "currentColor",
     strokeWidth: 1.75,
@@ -120,28 +121,60 @@ function FolderIcon() {
 }
 
 
+function PullRequestIcon() {
+    return (
+        <svg {...ICON_PROPS}>
+            <circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="19" r="2" />
+            <path d="M6 7v10m12 0v-6a4 4 0 0 0-4-4h-2m2-2-2 2 2 2" />
+        </svg>
+    );
+}
+
+function IssueIcon() {
+    return (
+        <svg {...ICON_PROPS}>
+            <circle cx="12" cy="12" r="9" /><path d="M12 7v5m0 4h.01" />
+        </svg>
+    );
+}
+
+function ReleaseIcon() {
+    return (
+        <svg {...ICON_PROPS}>
+            <path d="M3 4h8l9 9-7 7-9-9V4Z" /><circle cx="8" cy="8" r="1" />
+        </svg>
+    );
+}
+
 // Animates on mount/whenever `value` resolves to a real number — not gated
 // on scroll-into-view, since that previously relied on a ref that wasn't
 // attached to any element until the data (and this row) existed in the
 // first place, so the observer never had anything to watch.
-function StatRow({ icon, label, value }) {
-    const target = Number.isFinite(value) ? value : 0;
+function StatRow({ icon, label, scope, value }) {
+    const reduceMotion = useReducedMotion();
     const [display, setDisplay] = useState(0);
 
     useEffect(() => {
-        const controls = animate(0, target, {
+        if (reduceMotion) return;
+        const controls = animate(0, value, {
             duration: 1.2,
             ease: "easeOut",
             onUpdate: (v) => setDisplay(Math.round(v)),
         });
         return () => controls.stop();
-    }, [target]);
+    }, [reduceMotion, value]);
 
     return (
-        <li className="flex items-center gap-2.5 text-sm">
-            <span className="text-primary shrink-0 w-4 h-4">{icon}</span>
-            <span className="orbit-mono text-white/60 w-32 shrink-0">{label}:</span>
-            <span className="orbit-mono font-bold text-white">{display}</span>
+        <li className="gh-stat-row">
+            <span className="gh-stat-icon">{icon}</span>
+            <span className="gh-stat-name">
+                <span>{label}</span>
+                {scope && <small>{scope}</small>}
+            </span>
+            <strong className="gh-stat-value">
+                <span aria-hidden="true">{(reduceMotion ? value : display).toLocaleString("en-US")}</span>
+                <span className="sr-only">{value.toLocaleString("en-US")}</span>
+            </strong>
         </li>
     );
 }
@@ -321,9 +354,12 @@ const GitHubStats = () => {
     // missing newer keys — skip those rows rather than showing a
     // misleading "0" until the next scripted refresh backfills them.
     const rows = [
-        { icon: <CommitIcon />, label: "Contributions", value: stats.totalContributions },
-        { icon: <FolderIcon />, label: "Public Repos", value: stats.totalPublicRepos },
-        { icon: <StarIcon />, label: "Stars", value: stats.totalStars },
+        { icon: <CommitIcon />, label: "Contributions", scope: stats.calendarYear ? String(stats.calendarYear) : null, value: stats.totalContributions },
+        { icon: <PullRequestIcon />, label: "PRs merged", scope: "Public · all time", value: stats.totalPublicMergedPullRequests },
+        { icon: <FolderIcon />, label: "Public repos", scope: "Original repos", value: stats.totalPublicRepos },
+        { icon: <IssueIcon />, label: "Issues opened", scope: "Public · all time", value: stats.totalPublicIssuesOpened },
+        { icon: <StarIcon />, label: "Stars earned", scope: "Public repos", value: stats.totalStars },
+        { icon: <ReleaseIcon />, label: "Releases published", scope: "Public · stable only", value: stats.totalStableReleases },
     ].filter((row) => Number.isFinite(row.value));
 
     return (
@@ -360,14 +396,11 @@ const GitHubStats = () => {
                     </div>
 
                     <div className="gh-terminal-body">
-                        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-between">
-                            <ul className="space-y-2.5 sm:pr-4">
-                                {rows.map((row) => (
-                                    <StatRow key={row.label} {...row} />
-                                ))}
-                            </ul>
-
-                        </div>
+                        <ul className="gh-stat-grid orbit-mono" aria-label="GitHub profile totals">
+                            {rows.map((row) => (
+                                <StatRow key={row.label} {...row} />
+                            ))}
+                        </ul>
 
                         {stats.topLanguages?.length > 0 && (
                             <LanguageBar languages={stats.topLanguages} />

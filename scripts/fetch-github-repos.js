@@ -27,8 +27,10 @@ const YEAR_END = `${CALENDAR_YEAR}-12-31T23:59:59Z`;
 async function fetchGitHubData() {
     return new Promise((resolve, reject) => {
         const query = `
-            query {
-                user(login: "${GITHUB_USERNAME}") {
+            query PortfolioStats($login: String!, $mergedQuery: String!, $issuesQuery: String!) {
+                publicMerged: search(type: ISSUE, first: 1, query: $mergedQuery) { issueCount }
+                publicIssues: search(type: ISSUE, first: 1, query: $issuesQuery) { issueCount }
+                user(login: $login) {
                     pinnedItems(first: 6, types: [REPOSITORY]) {
                         nodes {
                             ... on Repository {
@@ -81,6 +83,10 @@ async function fetchGitHubData() {
                         totalCount
                         nodes {
                             stargazerCount
+                            releases(first: 50) {
+                                pageInfo { hasNextPage }
+                                nodes { isDraft isPrerelease publishedAt }
+                            }
                             languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
                                 edges {
                                     size
@@ -96,7 +102,14 @@ async function fetchGitHubData() {
             }
         `;
 
-        const data = JSON.stringify({query});
+        const data = JSON.stringify({
+            query,
+            variables: {
+                login: GITHUB_USERNAME,
+                mergedQuery: `author:${GITHUB_USERNAME} is:pr is:merged is:public`,
+                issuesQuery: `author:${GITHUB_USERNAME} is:issue is:public`,
+            },
+        });
 
         const options = {
             hostname: 'api.github.com', path: '/graphql', method: 'POST', headers: {
@@ -159,6 +172,14 @@ async function fetchGitHubData() {
 
                     const allRepos = user.repositories.nodes;
                     const totalStars = allRepos.reduce((sum, r) => sum + r.stargazerCount, 0);
+                    // Never show a partial stable-release total if either connection is capped.
+                    const haveAllReleases = allRepos.length === user.repositories.totalCount
+                        && allRepos.every(repo => repo.releases?.pageInfo?.hasNextPage === false);
+                    const totalStableReleases = haveAllReleases
+                        ? allRepos.reduce((sum, repo) => sum + repo.releases.nodes.filter(
+                            release => release && !release.isDraft && !release.isPrerelease && release.publishedAt
+                        ).length, 0)
+                        : null;
 
                     // Byte-weighted language breakdown (bytes of code per language,
                     // summed across every repo's full language list) instead of just
@@ -256,6 +277,9 @@ async function fetchGitHubData() {
                         followers: user.followers.totalCount,
                         totalPullRequests: user.pullRequests.totalCount,
                         totalIssues: user.issues.totalCount,
+                        totalPublicMergedPullRequests: parsedData.data.publicMerged.issueCount,
+                        totalPublicIssuesOpened: parsedData.data.publicIssues.issueCount,
+                        totalStableReleases,
                         totalReviews: user.contributionsCollection.totalPullRequestReviewContributions,
                         repositoriesContributedTo: user.repositoriesContributedTo.totalCount,
                         currentStreak,

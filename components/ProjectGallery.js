@@ -1,7 +1,10 @@
+import {motion, useReducedMotion} from "framer-motion";
 import Image from "next/image";
 import {useEffect, useState} from "react";
 import SectionHeading from "./SectionHeading";
 import ArrowLinkIcon from "./ArrowLinkIcon";
+import {cardHoverShadow, cardHoverTransition} from "../constants/animations";
+import {useMouseMove} from "../hooks/useMouseMove";
 import styles from "../styles/ProjectGallery.module.css";
 
 const layout = [
@@ -27,10 +30,30 @@ function ProjectLinks({project, showEvidence = false, showSource = true, showDem
     );
 }
 
+function GalleryCard({className, children, ...props}) {
+    const {elementRef, isHovered, mouseHandlers} = useMouseMove();
+    const reduceMotion = useReducedMotion();
+
+    return (
+        <motion.article
+            {...props}
+            ref={elementRef}
+            className={`card relative bg-white dark:bg-gray-900 rounded-xl shadow-sm ${isHovered ? "gradient-border" : ""} ${className}`}
+            whileHover={reduceMotion ? undefined : {y: -5, boxShadow: cardHoverShadow}}
+            transition={cardHoverTransition}
+            onHoverStart={mouseHandlers.onMouseEnter}
+            onHoverEnd={mouseHandlers.onMouseLeave}
+            onMouseMove={mouseHandlers.onMouseMove}
+        >
+            {children}
+        </motion.article>
+    );
+}
+
 function Feature({project, exhibit, lead = false}) {
     const {note} = exhibit;
     return (
-        <article className={`card bg-white dark:bg-gray-900 rounded-xl shadow-sm ${styles.card} ${lead ? styles.lead : ""}`} aria-labelledby={`${project.id}-title`}>
+        <GalleryCard className={`${styles.card} ${lead ? styles.lead : ""}`} aria-labelledby={`${project.id}-title`}>
             <div className={styles.cardBody}>
                 <p className={styles.category}>{project.category}</p>
                 <h3 id={`${project.id}-title`} className="font-heading">{project.title}</h3>
@@ -65,7 +88,7 @@ function Feature({project, exhibit, lead = false}) {
                 <div className={styles.detailsLinks}><ProjectLinks project={project} showEvidence showSource={false}/></div>
             </details>
             <div className={styles.source}><ProjectLinks project={project} showDemo={false}/></div>
-        </article>
+        </GalleryCard>
     );
 }
 
@@ -85,8 +108,15 @@ function roleFromLocation() {
 }
 
 function FeaturedCarousel({exhibits, byId}) {
-    const [active, setActive] = useState(0);
+    const [{active, direction}, setSlide] = useState({active: 0, direction: 0});
     const exhibit = exhibits[active];
+
+    function move(direction) {
+        setSlide(previous => ({
+            active: (previous.active + direction + exhibits.length) % exhibits.length,
+            direction,
+        }));
+    }
     if (!exhibit) return null;
 
     return (
@@ -95,16 +125,22 @@ function FeaturedCarousel({exhibits, byId}) {
                 <h2 id="featured-projects-heading" className="font-heading">Featured projects</h2>
                 {exhibits.length > 1 && (
                     <div className={styles.carouselControls}>
-                        <button type="button" aria-label="Previous project" aria-controls="featured-project" onClick={() => setActive((active + exhibits.length - 1) % exhibits.length)}>←</button>
+                        <button type="button" aria-label="Previous project" aria-controls="featured-project" onClick={() => move(-1)}>←</button>
                         <span aria-live="polite" aria-atomic="true">
                             {active + 1} / {exhibits.length}<span className={styles.srOnly}>: {byId.get(exhibit.id).title}</span>
                         </span>
-                        <button type="button" aria-label="Next project" aria-controls="featured-project" onClick={() => setActive((active + 1) % exhibits.length)}>→</button>
+                        <button type="button" aria-label="Next project" aria-controls="featured-project" onClick={() => move(1)}>→</button>
                     </div>
                 )}
             </div>
             <div id="featured-project">
-                <Feature key={exhibit.id} project={byId.get(exhibit.id)} exhibit={exhibit} lead/>
+                <div
+                    key={exhibit.id}
+                    className={styles.carouselSlide}
+                    data-direction={direction ? (direction > 0 ? "forward" : "back") : undefined}
+                >
+                    <Feature project={byId.get(exhibit.id)} exhibit={exhibit} lead/>
+                </div>
             </div>
         </section>
     );
@@ -170,12 +206,12 @@ export default function ProjectGallery({projects}) {
                             <h2 id="more-work-heading" className="font-heading">More work</h2>
                             <div className={styles.moreGrid}>
                                 {more.map(project => (
-                                    <article key={project.id} className={`card bg-white dark:bg-gray-900 rounded-xl shadow-sm ${styles.moreCard}`}>
+                                    <GalleryCard key={project.id} className={styles.moreCard}>
                                         <p className={styles.category}>{project.category}</p>
                                         <h3 className="font-heading">{project.title}</h3>
                                         <p className={styles.summary}>{project.summary}</p>
                                         <div className={styles.detailsLinks}><ProjectLinks project={project} showEvidence/></div>
-                                    </article>
+                                    </GalleryCard>
                                 ))}
                             </div>
                         </section>

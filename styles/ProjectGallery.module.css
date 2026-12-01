@@ -1,17 +1,15 @@
 .gallery {
-    --ink: #111827;
-    --muted: #4b5563;
-    --line: #e5e7eb;
+    --ink: rgb(var(--foreground-rgb));
+    --muted: var(--color-gray-700);
+    --line: var(--color-gray-200);
     --card: #fff;
-    --accent: #005cc9;
+    --accent: var(--color-primary);
     color: var(--ink);
 }
 :global(.dark) .gallery {
-    --ink: #f9fafb;
-    --muted: #d1d5db;
-    --line: #374151;
-    --card: #111827;
-    --accent: #8fbdff;
+    --muted: var(--color-gray-300);
+    --line: var(--color-gray-800);
+    --card: var(--color-gray-900);
 }
 .category {
     font-size: .75rem;
@@ -29,8 +27,6 @@
     gap: 1rem .9rem;
     border: 1px solid var(--line);
     border-radius: .75rem;
-    background: var(--card);
-    box-shadow: 0 1px 3px #00000012;
 }
 .cardBody { grid-column: 1 / -1; min-width: 0; }
 .category { color: var(--accent); margin-bottom: .45rem; }
@@ -113,9 +109,19 @@
     font-weight: 650;
     cursor: pointer;
 }
-.rolePicker button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.rolePicker button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .rolePicker button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .roleDescription, .experience { color: var(--muted); font-size: .83rem; line-height: 1.55; margin: .7rem 0 1.25rem; }
 .roleDescription { text-align: center; }
 .experience { margin-top: 1.4rem; }
 .experience a { text-decoration: underline; text-underline-offset: .2em; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .carouselSlide[data-direction="forward"] { --slide-offset: 9px; }
+    .carouselSlide[data-direction="back"] { --slide-offset: -9px; }
+    .carouselSlide[data-direction] { animation: carousel-enter 220ms ease-out both; }
+}
+@keyframes carousel-enter {
+    from { opacity: .55; transform: translateX(var(--slide-offset)); }
+    to { opacity: 1; transform: translateX(0); }
+}
