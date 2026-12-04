@@ -4,27 +4,32 @@
 `Jaguar000212/jaguar000212.github.io`, continues to publish from `main` at
 its root. This workflow does not change Pages settings or the public URL.
 
-## First run and normal use
+## Run a deployment
 
-1. In **Portfolio → Actions → Deploy Portfolio → Run workflow**, select
-   `main` and **plan**. This builds with the Bun lockfile, validates the
-   static export, and compares it with the hosting checkout. A plan never
-   commits or pushes to the hosting repo.
-2. Open the successful plan's Summary and review the proposed file changes.
-   Copy the numeric run ID at the end of the run URL.
-3. When you are ready to publish, run **Deploy Portfolio** again on `main`,
-   select **publish**, and enter the plan run ID. Publish reuses the exact
-   reviewed export; it does not rebuild. Plans expire after three days.
-4. Check the hosting repo's **Pages build and deployment** run and the live
-   site. The publish log includes the hosting commit. A successful push
-   is not the same as a successful Pages deployment.
+In **Portfolio → Actions → Deploy Portfolio → Run workflow**, select
+`main` and choose a mode:
 
-If `Portfolio/main` or the hosting branch moved after the plan, create a new
-plan. An already deployed source revision is a no-op. Deploys are serialized
-and never force-push. The sync copies validated site files only and does not
-delete old files or overwrite unrelated hosting-only paths such as
-`.gitignore`, `.gitattributes`, or `LICENSE`. Stale output is intentionally
-left in place for this first version.
+- **Plan only (default):** Build and validate the static export, then show the
+  proposed changes in the run Summary. No commit or push to the hosting repo.
+- **Plan & publish:** Build once, record the diff, and push that exact
+  export if all checks pass. Selecting this mode authorizes publishing
+  before you see the diff. No plan run ID is required.
+
+You can run **Plan only** first for a preview. **Plan & publish** then creates and
+validates a new export from the current `main`; it does not reuse the export
+from that earlier dry run. Both modes are manual-only.
+
+After publishing, check the hosting repo's **Pages build and deployment**
+run and the live site. The publish log includes the hosting commit. A
+successful push is not the same as a successful Pages deployment.
+
+Publish checks that the source has not moved before pushing and verifies that
+the hosting baseline and export match the plan created in the same run.
+If either branch moves before those checks, start a new run. An already
+deployed source revision is a no-op. Deploys are serialized and never
+force-push. The sync copies validated site files only and does not delete
+old files or overwrite unrelated hosting-only paths such as `.gitignore`,
+`.gitattributes`, or `LICENSE`.
 
 ## Credentials and statistics
 
