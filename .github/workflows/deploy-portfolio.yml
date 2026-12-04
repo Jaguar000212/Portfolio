@@ -1,19 +1,16 @@
 name: Deploy Portfolio
+run-name: ${{ inputs.mode == 'Plan & publish' && 'Plan & publish Portfolio' || 'Plan Portfolio only' }}
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Plan a deployment, or publish an existing plan
+        description: Choose whether this run should push to the live site
         type: choice
         options:
-          - plan
-          - publish
-        default: plan
-      plan_run_id:
-        description: Successful plan run ID (required only for publish)
-        type: string
-        required: false
+          - 'Plan only'
+          - 'Plan & publish'
+        default: 'Plan only'
 
 permissions:
   contents: read
@@ -24,7 +21,6 @@ concurrency:
 
 jobs:
   build:
-    if: inputs.mode == 'plan'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -53,7 +49,7 @@ jobs:
         run: bun run build
       - name: Validate output
         run: python3 scripts/deploy-pages.py verify out
-      - name: Store the reviewed export
+      - name: Store the validated export
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: portfolio-export
@@ -62,11 +58,11 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  plan:
-    if: inputs.mode == 'plan'
+  deploy:
+    name: Plan and optionally publish
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout deployment helper
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -98,62 +94,28 @@ jobs:
           path: ${{ runner.temp }}/portfolio-plan/plan.json
           if-no-files-found: error
           retention-days: 3
-
-  publish:
-    if: inputs.mode == 'publish'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - name: Verify the approved plan run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PLAN_RUN_ID: ${{ inputs.plan_run_id }}
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
-          if ! [[ "$PLAN_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
-            echo "::error::Enter the numeric run ID of a successful plan."
-            exit 1
-          fi
-          if ! gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PLAN_RUN_ID" | jq -e --arg sha "$GITHUB_SHA" '
-            .event == "workflow_dispatch" and .conclusion == "success" and
-            .path == ".github/workflows/deploy-portfolio.yml" and
-            .head_branch == "main" and .head_sha == $sha
-          ' >/dev/null; then
-            echo "::error::The plan must be a successful Deploy Portfolio run for the current Portfolio/main commit."
-            exit 1
-          fi
-      - name: Checkout deployment helper
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.sha }}
-          path: source
-          persist-credentials: false
-      - name: Download the exact planned export
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: portfolio-export
-          path: export
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.plan_run_id }}
-      - name: Download the deployment plan
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: portfolio-plan
-          path: plan
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.plan_run_id }}
-      - name: Checkout hosting destination
+      - name: Checkout a clean hosting destination for publish
+        if: inputs.mode == 'Plan & publish'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Jaguar000212/jaguar000212.github.io
           ref: refs/heads/main
-          path: hosting
+          path: publish-hosting
           token: ${{ secrets.PAGES_REPO_TOKEN }}
-      - name: Publish the reviewed export
+      - name: Confirm the source is still current
+        if: inputs.mode == 'Plan & publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          current_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$current_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::Portfolio/main changed during this run. Start a new deploy from main."
+            exit 1
+          fi
+      - name: Publish the exact export from this run
+        if: inputs.mode == 'Plan & publish'
         env:
           SOURCE_SHA: ${{ github.sha }}
-        run: python3 source/scripts/deploy-pages.py publish export hosting "$SOURCE_SHA" plan/plan.json
+        run: python3 source/scripts/deploy-pages.py publish export publish-hosting "$SOURCE_SHA" "$RUNNER_TEMP/portfolio-plan/plan.json"
