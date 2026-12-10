@@ -40,10 +40,18 @@ The build job never receives that token, and the plan checkout does not
 persist it. If existing branch protections reject the push, do not bypass
 them; resolve the restriction before authorizing a publish.
 
-**Update GitHub Stats** can still refresh the committed source JSON on its
-schedule or by hand, but it no longer writes to the hosting repo. Updates
-become public only on the next manual deployment. The static build uses
-the stats committed to the planned source revision.
+**Update GitHub Stats** runs daily or by manual dispatch. After refreshing the
+committed source JSON, it compares the payload with the hosting repository and
+updates only `data/staticGithubData.json` when the data differs. A changed
+fetch timestamp alone does not trigger publication. The live home page reads
+that JSON directly, so this does not run a Next.js build or change any other
+published file. The workflow shares a queue with full deployments to prevent
+the two from writing concurrently.
+
+Full deployments remain manual and use the stats committed to the planned
+source revision. The hosting repository's `.portfolio-deployment.json`
+describes the last full export, not later JSON-only commits. Check the stats
+workflow log and the hosting repository's Pages deployment if a sync is late.
 
 ## Rollback
 

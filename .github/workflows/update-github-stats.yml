@@ -8,18 +8,26 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: portfolio-pages-deployment
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   update-stats:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/heads/main
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -32,9 +40,34 @@ jobs:
 
       - name: Commit updated stats if changed
         run: |
-          git pull origin
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/staticGithubData.json
-          git diff --staged --quiet || git commit -m "chore: update GitHub stats [automated]"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update GitHub stats [automated]"
+            git push origin HEAD:refs/heads/main
+          fi
+
+      - name: Checkout Pages hosting repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Jaguar000212/jaguar000212.github.io
+          ref: refs/heads/main
+          path: pages-hosting
+          token: ${{ secrets.PAGES_REPO_TOKEN }}
+
+      - name: Publish only changed stats
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/sync-portfolio-stats.py public/data/staticGithubData.json pages-hosting
+          git -C pages-hosting add -- data/staticGithubData.json
+          if git -C pages-hosting diff --cached --quiet; then
+            echo "Pages stats are already up to date."
+            exit 0
+          fi
+          test "$(git -C pages-hosting diff --cached --name-only)" = data/staticGithubData.json
+          git -C pages-hosting -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "chore: sync Portfolio GitHub stats [automated]"
+          git -C pages-hosting push origin HEAD:refs/heads/main
